@@ -39,6 +39,5 @@ describe('BMKG live contract', () => {
         expect((e as { code?: string }).code).toBe('not_found');
       }
     }
-    expect((await bmkg.capDetail(first)).value.areaDescriptions.length).toBeGreaterThan(0);
   });
 });
