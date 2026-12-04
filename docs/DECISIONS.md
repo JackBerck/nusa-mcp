@@ -13,3 +13,11 @@ Context: BMKG terms require written permission for integration or commercial use
 PIHPS no documented API and terms unread. data.go.id catalog API 404. Revisit later.
 
 ## ADR-004 Stack (proposed): TypeScript, SDK v2, Zod v4, Vitest. License MIT. See `M0-MEMO.md`.
+
+## ADR-005 Region data bundled as gz TSV plus meta JSON (accepted)
+
+Context: need offline, deterministic lookup. Decision: build-time script from a third-party SQL dump, commit only the compact artifact with provenance hashes. Alternatives: SQLite (needs native dep), fetch at runtime (violates offline and allowlist). Consequences: license of data to be confirmed; rebuild for updates.
+
+## ADR-006 No logging framework, no extra runtime deps (accepted)
+
+Runtime deps: @modelcontextprotocol/server, zod, fast-xml-parser (XML for BMKG nowcast). Own 40-line stderr JSON logger avoids pino. Dev deps are standard tooling.

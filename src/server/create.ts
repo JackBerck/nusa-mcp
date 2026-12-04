@@ -3,6 +3,7 @@ import { VERSION, type Config } from '../core/config.js';
 import type { Logger } from '../core/logger.js';
 import type { Provider } from '../providers/types.js';
 import type { ToolDef } from '../tools/define.js';
+import { regionTools } from '../tools/region.js';
 import { sourcesTool } from '../tools/sources.js';
 
 /** Static server instructions. Never include upstream text here. */
@@ -21,7 +22,7 @@ export interface AppContext {
 }
 
 export function buildTools(ctx: Pick<AppContext, 'config' | 'providers'>): ToolDef[] {
-  return [sourcesTool(ctx.providers, ctx.config.disabledProviders)];
+  return [...regionTools(), sourcesTool(ctx.providers, ctx.config.disabledProviders)];
 }
 
 export function createServer(ctx: AppContext): McpServer {

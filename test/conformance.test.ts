@@ -76,6 +76,64 @@ describe('MCP conformance over stdio', () => {
     const res = await client.callTool({ name: 'nusa_sources', arguments: { lang: 'xx' } });
     expect(res.isError).toBe(true);
   });
+  it('nusa_region_search resolves Kab. Purbalingga with envelope and hierarchy', async () => {
+    const res = await client.callTool({
+      name: 'nusa_region_search',
+      arguments: { query: 'Kab. Purbalingga', limit: 3 },
+    });
+    expect(res.isError).toBeFalsy();
+    const sc = res.structuredContent as {
+      source: string;
+      attribution: string;
+      data: {
+        ambiguous: boolean;
+        candidates: { code: string; path: { name: string }[]; timezone?: string }[];
+      };
+    };
+    expect(sc.source).toBe('region');
+    expect(sc.attribution).toContain('Kemendagri');
+    expect(sc.data.candidates[0]?.code).toBe('33.03');
+    expect(sc.data.candidates[0]?.path.map((p) => p.name)).toEqual(['Jawa Tengah']);
+    expect(sc.data.candidates[0]?.timezone).toBe('WIB');
+  });
+
+  it('nusa_region_get and not_found error code', async () => {
+    const ok = await client.callTool({
+      name: 'nusa_region_get',
+      arguments: { code: '33.01.01.2001' },
+    });
+    expect((ok.structuredContent as { data: { region: { name: string } } }).data.region.name).toBe(
+      'Tambakreja',
+    );
+    const bad = await client.callTool({ name: 'nusa_region_get', arguments: { code: '99.99' } });
+    expect(bad.isError).toBe(true);
+    expect(JSON.stringify(bad.content)).toContain('not_found');
+    const malformed = await client.callTool({
+      name: 'nusa_region_get',
+      arguments: { code: '../etc' },
+    });
+    expect(malformed.isError).toBe(true);
+  });
+
+  it('nusa_region_children paginates with a cursor', async () => {
+    const first = await client.callTool({
+      name: 'nusa_region_children',
+      arguments: { code: '33.01', limit: 10 },
+    });
+    const d1 = (
+      first.structuredContent as {
+        data: { total: number; items: unknown[]; truncated: boolean; nextCursor?: string };
+      }
+    ).data;
+    expect(d1.items).toHaveLength(10);
+    expect(d1.truncated).toBe(true);
+    const second = await client.callTool({
+      name: 'nusa_region_children',
+      arguments: { code: '33.01', limit: 10, cursor: d1.nextCursor },
+    });
+    const d2 = (second.structuredContent as { data: { items: { code: string }[] } }).data;
+    expect(d2.items[0]?.code).not.toBe((d1.items[0] as { code: string }).code);
+  });
 
   it('server instructions exist and contain no URLs from upstream', async () => {
     const ins = client.getInstructions();
