@@ -3,7 +3,9 @@ import { VERSION, type Config } from '../core/config.js';
 import type { Logger } from '../core/logger.js';
 import type { Provider } from '../providers/types.js';
 import { BmkgProvider } from '../providers/bmkg/provider.js';
+import { BpsProvider } from '../providers/bps/provider.js';
 import type { ToolDef } from '../tools/define.js';
+import { bpsTools } from '../tools/bps.js';
 import { earthquakeTools, weatherTools } from '../tools/bmkg.js';
 import { regionTools } from '../tools/region.js';
 import { sourcesTool } from '../tools/sources.js';
@@ -25,9 +27,11 @@ export interface AppContext {
 
 export function buildTools(ctx: Pick<AppContext, 'config' | 'providers'>): ToolDef[] {
   const bmkg = ctx.providers.find((p): p is BmkgProvider => p instanceof BmkgProvider);
+  const bps = ctx.providers.find((p): p is BpsProvider => p instanceof BpsProvider);
   return [
     ...regionTools(),
     ...(bmkg ? [...earthquakeTools(bmkg), ...weatherTools(bmkg)] : []),
+    ...(bps ? bpsTools(bps) : []),
     sourcesTool(ctx.providers, ctx.config.disabledProviders),
   ];
 }

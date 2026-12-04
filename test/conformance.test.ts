@@ -14,7 +14,14 @@ beforeAll(async () => {
       command: process.execPath,
       args: ['--import', 'tsx', path.join(root, 'src', 'index.ts')],
       cwd: root,
-      env: { ...process.env, NUSA_LOG_LEVEL: 'silent' } as Record<string, string>,
+      env: (() => {
+        const e = { ...process.env, NUSA_LOG_LEVEL: 'silent' } as Record<
+          string,
+          string | undefined
+        >;
+        delete e.BPS_API_KEY; // tests must behave the same on a machine that has a key
+        return e as Record<string, string>;
+      })(),
     }),
   );
 });
@@ -32,6 +39,8 @@ describe('MCP conformance over stdio', () => {
       'nusa_region_get',
       'nusa_region_search',
       'nusa_sources',
+      'nusa_stats_get',
+      'nusa_stats_search',
       'nusa_weather_forecast',
       'nusa_weather_warnings',
     ]);
@@ -142,6 +151,20 @@ describe('MCP conformance over stdio', () => {
     });
     const d2 = (second.structuredContent as { data: { items: { code: string }[] } }).data;
     expect(d2.items[0]?.code).not.toBe((d1.items[0] as { code: string }).code);
+  });
+
+  it('BPS tools return requires_api_key over the wire when no key is configured', async () => {
+    const res = await client.callTool({
+      name: 'nusa_stats_search',
+      arguments: { query: 'inflasi' },
+    });
+    expect(res.isError).toBe(true);
+    expect(JSON.stringify(res.content)).toContain('requires_api_key');
+    const src = await client.callTool({ name: 'nusa_sources', arguments: {} });
+    const bps = (
+      src.structuredContent as { data: { sources: { id: string; apiKey: string }[] } }
+    ).data.sources.find((s) => s.id === 'bps');
+    expect(bps?.apiKey).toBe('missing');
   });
 
   it('server instructions exist and contain no URLs from upstream', async () => {

@@ -1,0 +1,1 @@
+{"status":"OK","data-availability":"available","data":[{"page":1,"pages":2,"per_page":10,"count":2,"total":3},[{"title":"Inflasi","desc":"Inflasi tahunan","data_source":"Survei Harga Konsumen","value":2.8,"unit":"Persen"},{"title":"Tingkat Kemiskinan","desc":"Persentase penduduk miskin","data_source":"Susenas","value":"8,57","unit":"Persen"}]]}

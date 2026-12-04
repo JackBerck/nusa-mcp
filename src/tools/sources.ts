@@ -16,6 +16,8 @@ const sourceItem = z.object({
   sourceUrl: z.string(),
   termsUrl: z.string(),
   termsCheckedOn: z.string(),
+  apiKey: z.enum(['not_required', 'configured', 'missing']),
+  registrationHint: z.string().optional(),
 });
 
 export function sourcesTool(providers: Provider[], disabled: ReadonlySet<string>) {
@@ -44,6 +46,17 @@ export function sourcesTool(providers: Provider[], disabled: ReadonlySet<string>
           sourceUrl: terms.sourceUrl,
           termsUrl: terms.termsUrl,
           termsCheckedOn: terms.termsCheckedOn,
+          apiKey: p?.keyStatus
+            ? p.keyStatus()
+            : terms.id === 'bps'
+              ? ('missing' as const)
+              : ('not_required' as const),
+          ...(terms.id === 'bps' && (!p?.keyStatus || p.keyStatus() === 'missing')
+            ? {
+                registrationHint:
+                  'Register for a free key at https://webapi.bps.go.id/developer/ and set BPS_API_KEY.',
+              }
+            : {}),
         };
       });
       const id = args.lang !== 'en';

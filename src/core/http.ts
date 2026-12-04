@@ -19,8 +19,9 @@ export interface GetOptions {
   /** Accepted content-type prefixes (lowercase), e.g. ['application/json']. */
   accept: string[];
   headers?: Record<string, string>;
-  /** Extra hosts allowed only for this call (must still be inside allowedHosts). */
   retries?: number;
+  /** Statuses returned to the caller instead of thrown (e.g. 401 with a JSON error body). */
+  tolerate?: number[];
 }
 
 export interface HttpResponse {
@@ -95,6 +96,15 @@ export class HttpClient {
         if (!loc) throw new NusaError('upstream_unavailable', 'Upstream redirect without target.');
         url = new URL(loc, url); // re-checked against the allowlist on the next loop
         continue;
+      }
+      if (options.tolerate?.includes(res.status)) {
+        const ct = (res.headers.get('content-type') ?? '').toLowerCase();
+        return {
+          status: res.status,
+          contentType: ct,
+          body: await this.readCapped(res),
+          headers: res.headers,
+        };
       }
       if (res.status === 429) {
         const ra = Number(res.headers.get('retry-after'));

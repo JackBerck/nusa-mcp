@@ -21,6 +21,8 @@ export interface SourceTerms {
 export interface Provider {
   readonly terms: SourceTerms;
   health(): ProviderHealth;
+  /** Present for sources that need a user-supplied key. Never exposes the key itself. */
+  keyStatus?(): 'configured' | 'missing';
 }
 
 export interface ProviderHealth {

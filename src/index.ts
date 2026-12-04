@@ -4,6 +4,7 @@ import { loadConfig, userAgent } from './core/config.js';
 import { HttpClient } from './core/http.js';
 import { Logger } from './core/logger.js';
 import { BmkgProvider } from './providers/bmkg/provider.js';
+import { BpsProvider } from './providers/bps/provider.js';
 import { ALL_UPSTREAM_HOSTS } from './providers/catalog.js';
 import type { Provider } from './providers/types.js';
 import { buildTools, createServer } from './server/create.js';
@@ -17,7 +18,10 @@ async function main(): Promise<void> {
     timeoutMs: config.httpTimeoutMs,
     maxBytes: config.maxResponseBytes,
   });
-  const providers: Provider[] = [new BmkgProvider(http, !config.disabledProviders.has('bmkg'))];
+  const providers: Provider[] = [
+    new BmkgProvider(http, !config.disabledProviders.has('bmkg')),
+    new BpsProvider(http, config.bpsApiKey, !config.disabledProviders.has('bps')),
+  ];
   const tools = buildTools({ config, providers });
   serveStdio(() => createServer({ config, log, providers, tools }));
   log.info('nusa-mcp ready on stdio');

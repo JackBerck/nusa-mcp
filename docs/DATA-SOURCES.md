@@ -62,3 +62,10 @@ autogempa, gempaterkini, gempadirasakan, prakiraan-cuaca (Cilacap adm4), nowcast
 - Nowcast: the RSS is province-level and the description lists affected kecamatan; CAP detail files can return 404 after an alert expires, so detail loading is best-effort.
 - Quake `DateTime` is UTC; the `Jam` text carries the local zone. Quake and nowcast hosts: `data.bmkg.go.id`, `www.bmkg.go.id`. Shakemap URLs on `static.bmkg.go.id` are only linked, never fetched, so that host is not on the allowlist.
 - Cache TTLs: quakes 2 min, forecast 30 min, nowcast 2 min, CAP 5 min; stale-if-error windows 60 min, 12 h, 30 min, 30 min. Local token bucket 0.5 req/s (burst 10) against BMKG's documented 60 req/min/IP.
+
+## Verified during M4 (2026-12-05)
+
+- BPS publishes an official OpenAPI file at `https://webapi.bps.go.id/documentation/openapi.yaml` (saved at `fixtures/bps/openapi.yaml`). Endpoints used: `/v1/api/list/model/{indicators|var|th|data}/domain/{domain}/...`, `/v1/searching/content/domain/{domain}/model/{model}/...`. Key goes in the path. Domain ids are 4 digits (`0000` national, `3100` DKI Jakarta). List responses are `data: [pageInfo, [items]]`. Not-found uses `status: Error` and `data-availability: not-available`.
+- Without a key the API answers HTTP 401 with `{"status":"Error","code":"KEY_MISSING","message":"Invalid API KEY"}` (live-verified, fixture `fixtures/bps/no-key-401.json`).
+- The documented rate limit is absent. We use a conservative local bucket of 1 req/s (burst 3), because the "about 2 req/s" figure seen elsewhere is unverified. Caching: indicators 6 h, variables/periods/data 24 h, search 1 h (stale-if-error up to 7 days, 24 h for search).
+- **Not verified:** real response bodies (synthetic fixtures only), the derived-domain assumption, real rate limiting, API key approval time, data-reuse policy.

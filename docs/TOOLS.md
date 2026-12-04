@@ -40,6 +40,13 @@ Units: wind speed is **km/h** (BMKG documents km/jam). `tp` is passed through; B
 
 Input: optional `region_code` or `province` (name or alias), `limit` (1..15, default 8), `lang?`. Reads BMKG's nowcast RSS (province-level alerts) and each alert's CAP detail (urgency, severity, certainty, effective, expires; polygons are dropped). Below province level, matching is by kecamatan name in the alert text and is reported as `mentionsDistrict`, not as a polygon test.
 
-## Planned (M4)
+### nusa_stats_search
 
-nusa_stats_search, nusa_stats_get (BPS, bring your own key).
+Input: `query`, `type` (indicator|variable|table|publication|pressrelease, default indicator), `domain?` (4-digit BPS id, default 0000) or `region_code?`, `subject_id?` (variable only), `page` (default 1), `lang?`. Needs `BPS_API_KEY`; without it the result is `requires_api_key` with registration steps (no network call is made). BPS has no keyword filter for indicators and variables, so those are filtered locally over up to 3 pages and flagged (`filteredLocally`, `scannedPages`, `nextPage`). Tables, publications and press releases use BPS's own keyword search; their row fields are undocumented, so only short sanitized primitive fields are returned under `fields`.
+
+### nusa_stats_get
+
+Input: `variable_id`, `domain?`/`region_code?`, `period_ids?` (BPS th_id, default: the highest th_id listed), `limit` (1..200, default 50), `lang?`. Returns the variable (label, unit, subject, note), `periodsUsed`, `availablePeriods`, and decoded `rows` (area, derived variable, period, value). Cells are decoded by matching every label combination against the `datacontent` keys; if any cell cannot be accounted for the call fails with `upstream_schema_changed` rather than returning partial data.
+Domain derivation from `region_code` (33 gives 3300, 33.03 gives 3303) is an **assumption** that BPS and Kemendagri numbering match; a warning says so.
+
+BPS status: implemented against BPS's official OpenAPI file and tested only with **synthetic fixtures** (no key yet). See DATA-SOURCES.md.
