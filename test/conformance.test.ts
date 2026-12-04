@@ -167,6 +167,40 @@ describe('MCP conformance over stdio', () => {
     expect(bps?.apiKey).toBe('missing');
   });
 
+  it('exposes resources and prompts that are static and cite sources', async () => {
+    const { resources } = await client.listResources();
+    expect(resources.map((r) => r.uri).sort()).toEqual([
+      'nusa://glossary',
+      'nusa://regions/summary',
+      'nusa://sources',
+    ]);
+    const gl = await client.readResource({ uri: 'nusa://glossary' });
+    expect(JSON.stringify(gl.contents)).toContain('WITA');
+    const sum = await client.readResource({ uri: 'nusa://regions/summary' });
+    const body = JSON.parse((sum.contents[0] as { text: string }).text) as {
+      provinces: unknown[];
+      counts: { province: number };
+    };
+    expect(body.provinces).toHaveLength(38);
+    expect(body.counts.province).toBe(38);
+    const src = await client.readResource({ uri: 'nusa://sources' });
+    expect((src.contents[0] as { text: string }).text).toContain('Sumber: BMKG');
+
+    const { prompts } = await client.listPrompts();
+    expect(prompts.map((p) => p.name).sort()).toEqual([
+      'earthquake_situation_brief',
+      'regional_weather_brief',
+      'statistics_lookup',
+    ]);
+    const p = await client.getPrompt({
+      name: 'regional_weather_brief',
+      arguments: { place: 'Purwokerto Timur' },
+    });
+    const text = JSON.stringify(p.messages);
+    expect(text).toContain('nusa_weather_forecast');
+    expect(text).toContain('Cite the source');
+  });
+
   it('server instructions exist and contain no URLs from upstream', async () => {
     const ins = client.getInstructions();
     expect(ins).toContain('nusa_region_search');

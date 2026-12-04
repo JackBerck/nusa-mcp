@@ -7,6 +7,8 @@ import { BpsProvider } from '../providers/bps/provider.js';
 import type { ToolDef } from '../tools/define.js';
 import { bpsTools } from '../tools/bps.js';
 import { earthquakeTools, weatherTools } from '../tools/bmkg.js';
+import { registerPrompts } from './prompts.js';
+import { registerResources } from './resources.js';
 import { regionTools } from '../tools/region.js';
 import { sourcesTool } from '../tools/sources.js';
 
@@ -42,5 +44,7 @@ export function createServer(ctx: AppContext): McpServer {
     { instructions: SERVER_INSTRUCTIONS },
   );
   for (const tool of ctx.tools) tool.register(server, ctx.log);
+  registerResources(server);
+  registerPrompts(server);
   return server;
 }

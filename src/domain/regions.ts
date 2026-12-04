@@ -201,6 +201,10 @@ export class RegionIndex {
     return this.byCode.get(code)?.region;
   }
 
+  provinces(): Region[] {
+    return this.rows.filter((r) => r.depth === 1).map((r) => r.region);
+  }
+
   geo(code: string): RegionGeo | undefined {
     return this.meta.geo[code];
   }

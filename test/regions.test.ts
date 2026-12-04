@@ -16,11 +16,7 @@ function at(...names: string[]): string {
   return code;
 }
 function provinces() {
-  return idx.search('', {}).candidates.length === 0
-    ? [...Array(100).keys()]
-        .map((i) => idx.get(String(i).padStart(2, '0')))
-        .filter((r): r is NonNullable<typeof r> => !!r)
-    : [];
+  return idx.provinces();
 }
 
 interface Case {

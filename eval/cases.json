@@ -1,0 +1,304 @@
+{
+  "_comment": "Deterministic offline evaluation. Each case is a user question, the tool call(s) a correct agent should make, and checks on the result. No LLM is called: this verifies that the expected calls are valid, resolve correctly and return the expected shape. A string argument starting with $N. is taken from the result of step N (1-based).",
+  "cases": [
+    {
+      "id": "eq-latest-id",
+      "question": "gempa terbaru",
+      "steps": [
+        {
+          "tool": "nusa_earthquake_latest",
+          "args": { "kind": "latest" },
+          "checks": {
+            "structuredContent.data.items.0.magnitude": 4.4,
+            "structuredContent.attribution": "Sumber: BMKG"
+          }
+        }
+      ]
+    },
+    {
+      "id": "eq-latest-en",
+      "question": "What was the latest earthquake in Indonesia?",
+      "steps": [
+        {
+          "tool": "nusa_earthquake_latest",
+          "args": { "kind": "latest", "lang": "en" },
+          "textContains": "Earthquakes"
+        }
+      ]
+    },
+    {
+      "id": "eq-m5",
+      "question": "gempa M5 ke atas baru-baru ini",
+      "steps": [
+        {
+          "tool": "nusa_earthquake_latest",
+          "args": { "kind": "m5plus", "limit": 3 },
+          "checks": { "structuredContent.data.truncated": true }
+        }
+      ]
+    },
+    {
+      "id": "eq-felt",
+      "question": "gempa apa yang dirasakan hari ini?",
+      "steps": [
+        {
+          "tool": "nusa_earthquake_latest",
+          "args": { "kind": "felt" },
+          "exists": ["structuredContent.data.items.0.felt"]
+        }
+      ]
+    },
+    {
+      "id": "eq-near-bengkulu",
+      "question": "Ada gempa dekat Kota Bengkulu?",
+      "steps": [
+        {
+          "tool": "nusa_region_search",
+          "args": { "query": "Kota Bengkulu", "limit": 1 },
+          "checks": { "structuredContent.data.candidates.0.code": "17.71" }
+        },
+        {
+          "tool": "nusa_earthquake_nearby",
+          "args": {
+            "lat": "$1.structuredContent.data.candidates.0.lat",
+            "lon": "$1.structuredContent.data.candidates.0.lon",
+            "radius_km": 200
+          },
+          "checks": { "structuredContent.derived": true },
+          "exists": ["structuredContent.data.items.0.distanceKm"]
+        }
+      ]
+    },
+    {
+      "id": "eq-near-invalid",
+      "question": "gempa di lat 95",
+      "steps": [
+        {
+          "tool": "nusa_earthquake_nearby",
+          "args": { "lat": 95, "lon": 100 },
+          "expectError": "invalid_input"
+        }
+      ]
+    },
+    {
+      "id": "wx-village",
+      "question": "cuaca di Tambakreja, Kedungreja",
+      "steps": [
+        {
+          "tool": "nusa_weather_forecast",
+          "args": { "place": "Tambakreja Kedungreja", "days": 1 },
+          "checks": {
+            "structuredContent.data.resolvedLocation.adm4": "33.01.01.2001",
+            "structuredContent.data.ambiguous": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "wx-ambiguous",
+      "question": "cuaca Tambakreja Cilacap",
+      "steps": [
+        {
+          "tool": "nusa_weather_forecast",
+          "args": { "place": "Tambakreja Cilacap" },
+          "checks": { "structuredContent.data.ambiguous": true }
+        }
+      ]
+    },
+    {
+      "id": "wx-regency",
+      "question": "prakiraan cuaca Kabupaten Cilacap",
+      "steps": [
+        {
+          "tool": "nusa_weather_forecast",
+          "args": { "place": "Kabupaten Cilacap" },
+          "expectError": "ambiguous"
+        }
+      ]
+    },
+    {
+      "id": "wx-warn-jateng",
+      "question": "peringatan dini cuaca Jawa Tengah",
+      "steps": [
+        {
+          "tool": "nusa_weather_warnings",
+          "args": { "province": "Jawa Tengah" },
+          "checks": { "structuredContent.data.filter.province": "Jawa Tengah" }
+        }
+      ]
+    },
+    {
+      "id": "wx-warn-alias",
+      "question": "ada peringatan cuaca di Lampung?",
+      "steps": [
+        {
+          "tool": "nusa_weather_warnings",
+          "args": { "province": "Lampung" },
+          "exists": ["structuredContent.data.items.0.title"]
+        }
+      ]
+    },
+    {
+      "id": "rg-jogja",
+      "question": "kode wilayah Jogja",
+      "steps": [
+        {
+          "tool": "nusa_region_search",
+          "args": { "query": "Jogja", "limit": 1 },
+          "checks": { "structuredContent.data.candidates.0.code": "34" }
+        }
+      ]
+    },
+    {
+      "id": "rg-kab-banyumas",
+      "question": "Kab. Banyumas itu kodenya berapa?",
+      "steps": [
+        {
+          "tool": "nusa_region_search",
+          "args": { "query": "Kab. Banyumas", "limit": 1 },
+          "checks": { "structuredContent.data.candidates.0.code": "33.02" }
+        }
+      ]
+    },
+    {
+      "id": "rg-surabaya",
+      "question": "kode Surabaya",
+      "steps": [
+        {
+          "tool": "nusa_region_search",
+          "args": { "query": "Surabaya", "limit": 1 },
+          "checks": { "structuredContent.data.candidates.0.code": "35.78" }
+        }
+      ]
+    },
+    {
+      "id": "rg-purwokerto",
+      "question": "Purwokerto itu termasuk kecamatan apa?",
+      "steps": [
+        {
+          "tool": "nusa_region_search",
+          "args": { "query": "Purwokerto", "limit": 4 },
+          "checks": {
+            "structuredContent.data.ambiguous": true,
+            "structuredContent.data.candidates.0.level": "district"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rg-bandung-ambiguous",
+      "question": "Bandung itu yang mana?",
+      "steps": [
+        {
+          "tool": "nusa_region_search",
+          "args": { "query": "Bandung", "limit": 2 },
+          "checks": { "structuredContent.data.ambiguous": true }
+        }
+      ]
+    },
+    {
+      "id": "rg-purbalingga-districts",
+      "question": "Apa saja kecamatan di Kabupaten Purbalingga?",
+      "steps": [
+        {
+          "tool": "nusa_region_search",
+          "args": { "query": "Kabupaten Purbalingga", "limit": 1 },
+          "checks": { "structuredContent.data.candidates.0.code": "33.03" }
+        },
+        {
+          "tool": "nusa_region_children",
+          "args": { "code": "$1.structuredContent.data.candidates.0.code", "limit": 50 },
+          "checks": {
+            "structuredContent.data.total": 18,
+            "structuredContent.data.truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "rg-villages-of-district",
+      "question": "Desa apa saja di Kecamatan Kedungreja?",
+      "steps": [
+        {
+          "tool": "nusa_region_children",
+          "args": { "code": "33.01.01", "limit": 50 },
+          "exists": ["structuredContent.data.items.0.name"]
+        }
+      ]
+    },
+    {
+      "id": "rg-timezone",
+      "question": "Denpasar pakai zona waktu apa?",
+      "steps": [
+        {
+          "tool": "nusa_region_search",
+          "args": { "query": "Denpasar", "limit": 1 },
+          "checks": { "structuredContent.data.candidates.0.timezone": "WITA" }
+        }
+      ]
+    },
+    {
+      "id": "rg-not-found",
+      "question": "wilayah dengan kode 99.99",
+      "steps": [
+        { "tool": "nusa_region_get", "args": { "code": "99.99" }, "expectError": "not_found" }
+      ]
+    },
+    {
+      "id": "src-list",
+      "question": "Data ini dari mana saja sumbernya?",
+      "steps": [
+        {
+          "tool": "nusa_sources",
+          "args": {},
+          "checks": { "structuredContent.data.sources.0.id": "bmkg" }
+        }
+      ]
+    },
+    {
+      "id": "bps-indicator",
+      "question": "berapa inflasi terakhir?",
+      "bpsKey": true,
+      "steps": [
+        {
+          "tool": "nusa_stats_search",
+          "args": { "query": "inflasi", "type": "indicator" },
+          "checks": {
+            "structuredContent.data.results.0.title": "Inflasi",
+            "structuredContent.attribution": "This service uses the Badan Pusat Statistik (BPS) API."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bps-data",
+      "question": "persentase rumah tangga menurut sumber penerangaan",
+      "bpsKey": true,
+      "steps": [
+        {
+          "tool": "nusa_stats_search",
+          "args": { "query": "penerangaan", "type": "variable" },
+          "checks": { "structuredContent.data.results.0.id": 145 }
+        },
+        {
+          "tool": "nusa_stats_get",
+          "args": { "variable_id": "$1.structuredContent.data.results.0.id" },
+          "checks": { "structuredContent.data.variable.unit": "Persen" },
+          "exists": ["structuredContent.data.rows.0.value"]
+        }
+      ]
+    },
+    {
+      "id": "bps-no-key",
+      "question": "inflasi terakhir (tanpa API key)",
+      "bpsKey": false,
+      "steps": [
+        {
+          "tool": "nusa_stats_search",
+          "args": { "query": "inflasi" },
+          "expectError": "requires_api_key"
+        }
+      ]
+    }
+  ]
+}
