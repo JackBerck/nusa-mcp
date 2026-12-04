@@ -29,3 +29,15 @@ BMKG only serves villages. Decision: village exact; kecamatan approximated by on
 ## ADR-008 Warnings matched by name, not polygon (accepted)
 
 CAP polygons are large and need point-in-polygon with trustworthy village centroids we do not have. Name matching is flagged as unconfirmed in the output.
+
+## ADR-009 HTTP is stateless and refuses unsafe binds (accepted)
+
+Spec 2026-07-28 removed sessions and the GET stream. Decision: POST-only `/mcp`, JSON responses, no SSE transport. Non-loopback binds need an API key and allowed hosts or the process exits. Alternatives: OAuth now (heavy, no hosted deployment planned), warn-only (unsafe default).
+
+## ADR-010 Do not redistribute third-party documents (accepted)
+
+BPS's OpenAPI file is not committed (redistribution terms unknown). Synthetic fixtures only record the shapes shown in its examples.
+
+## ADR-011 Release candidate version (accepted)
+
+`0.1.0-rc.1`, package not private so `npm pack` and license tooling work; nothing is published without maintainer approval.

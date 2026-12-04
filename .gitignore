@@ -5,3 +5,4 @@ dist/
 coverage/
 fixtures/research/
 data-src/
+fixtures/bps/openapi.yaml

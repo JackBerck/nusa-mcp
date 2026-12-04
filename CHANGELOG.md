@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0-rc.1] - 2026-12-05
+
+### Added
+
+- Region layer: offline Kepmendagri 2025 dataset (91,599 rows), alias-aware search, `nusa_region_search`, `nusa_region_get`, `nusa_region_children`.
+- BMKG provider: `nusa_earthquake_latest`, `nusa_earthquake_nearby` (derived), `nusa_weather_forecast`, `nusa_weather_warnings`.
+- BPS provider (bring your own key): `nusa_stats_search`, `nusa_stats_get`.
+- `nusa_sources`, resources (glossary, sources, regions summary), prompts (earthquake brief, weather brief, statistics lookup).
+- stdio and stateless Streamable HTTP transports with Host/Origin validation, bearer auth, body and rate limits.
+- Result envelope with source, attribution, timestamps, cache state and warnings on every tool.
+- Offline evaluation harness (25 cases), conformance tests, live-contract workflow.
+
+### Known limitations
+
+- BPS tools verified only against synthetic fixtures. Docker image not built. `mcp-auditor` not run. BMKG written permission not yet obtained.

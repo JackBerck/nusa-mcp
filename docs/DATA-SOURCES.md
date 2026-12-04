@@ -65,7 +65,7 @@ autogempa, gempaterkini, gempadirasakan, prakiraan-cuaca (Cilacap adm4), nowcast
 
 ## Verified during M4 (2026-12-05)
 
-- BPS publishes an official OpenAPI file at `https://webapi.bps.go.id/documentation/openapi.yaml` (saved at `fixtures/bps/openapi.yaml`). Endpoints used: `/v1/api/list/model/{indicators|var|th|data}/domain/{domain}/...`, `/v1/searching/content/domain/{domain}/model/{model}/...`. Key goes in the path. Domain ids are 4 digits (`0000` national, `3100` DKI Jakarta). List responses are `data: [pageInfo, [items]]`. Not-found uses `status: Error` and `data-availability: not-available`.
+- BPS publishes an official OpenAPI file at `https://webapi.bps.go.id/documentation/openapi.yaml` (downloaded for reference, not redistributed in this repo). Endpoints used: `/v1/api/list/model/{indicators|var|th|data}/domain/{domain}/...`, `/v1/searching/content/domain/{domain}/model/{model}/...`. Key goes in the path. Domain ids are 4 digits (`0000` national, `3100` DKI Jakarta). List responses are `data: [pageInfo, [items]]`. Not-found uses `status: Error` and `data-availability: not-available`.
 - Without a key the API answers HTTP 401 with `{"status":"Error","code":"KEY_MISSING","message":"Invalid API KEY"}` (live-verified, fixture `fixtures/bps/no-key-401.json`).
 - The documented rate limit is absent. We use a conservative local bucket of 1 req/s (burst 3), because the "about 2 req/s" figure seen elsewhere is unverified. Caching: indicators 6 h, variables/periods/data 24 h, search 1 h (stale-if-error up to 7 days, 24 h for search).
 - **Not verified:** real response bodies (synthetic fixtures only), the derived-domain assumption, real rate limiting, API key approval time, data-reuse policy.

@@ -27,6 +27,17 @@ describe('config', () => {
   });
 });
 
+describe('version', () => {
+  it('VERSION matches package.json', async () => {
+    const { readFileSync } = await import('node:fs');
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+      version: string;
+    };
+    const { VERSION } = await import('../src/core/config.js');
+    expect(VERSION).toBe(pkg.version);
+  });
+});
+
 describe('logger', () => {
   it('redacts secrets and truncates long strings', () => {
     const lines: string[] = [];

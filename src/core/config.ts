@@ -18,6 +18,14 @@ const schema = z.object({
   /** Optional contact appended to the User-Agent, e.g. an email or URL. */
   NUSA_CONTACT: z.string().max(200).optional(),
   BPS_API_KEY: z.string().min(1).max(200).optional(),
+  NUSA_TRANSPORT: z.enum(['stdio', 'http']).default('stdio'),
+  NUSA_HTTP_HOST: z.string().min(1).max(100).default('127.0.0.1'),
+  NUSA_HTTP_PORT: z.coerce.number().int().min(0).max(65535).default(3000),
+  /** Bearer token clients must send. Required when binding to a non-loopback address. */
+  NUSA_HTTP_API_KEY: z.string().min(16).max(200).optional(),
+  NUSA_HTTP_ALLOWED_HOSTS: csv,
+  NUSA_HTTP_ALLOWED_ORIGINS: csv,
+  NUSA_HTTP_RATE_PER_MIN: z.coerce.number().int().min(1).max(100000).default(120),
 });
 
 export interface Config {
@@ -28,9 +36,19 @@ export interface Config {
   contact?: string;
   /** Secret. Never log or return. */
   bpsApiKey?: string;
+  transport: 'stdio' | 'http';
+  http: {
+    host: string;
+    port: number;
+    /** Secret. Never log or return. */
+    apiKey?: string;
+    allowedHosts: string[];
+    allowedOrigins: string[];
+    ratePerMin: number;
+  };
 }
 
-export const VERSION = '0.0.0';
+export const VERSION = '0.1.0-rc.1';
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = schema.safeParse(env);
@@ -47,6 +65,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     disabledProviders: new Set(e.NUSA_DISABLE_PROVIDERS),
     contact: e.NUSA_CONTACT,
     bpsApiKey: e.BPS_API_KEY,
+    transport: e.NUSA_TRANSPORT,
+    http: {
+      host: e.NUSA_HTTP_HOST,
+      port: e.NUSA_HTTP_PORT,
+      apiKey: e.NUSA_HTTP_API_KEY,
+      allowedHosts: e.NUSA_HTTP_ALLOWED_HOSTS,
+      allowedOrigins: e.NUSA_HTTP_ALLOWED_ORIGINS,
+      ratePerMin: e.NUSA_HTTP_RATE_PER_MIN,
+    },
   };
 }
 
