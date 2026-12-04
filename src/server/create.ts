@@ -2,7 +2,9 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { VERSION, type Config } from '../core/config.js';
 import type { Logger } from '../core/logger.js';
 import type { Provider } from '../providers/types.js';
+import { BmkgProvider } from '../providers/bmkg/provider.js';
 import type { ToolDef } from '../tools/define.js';
+import { earthquakeTools, weatherTools } from '../tools/bmkg.js';
 import { regionTools } from '../tools/region.js';
 import { sourcesTool } from '../tools/sources.js';
 
@@ -22,7 +24,12 @@ export interface AppContext {
 }
 
 export function buildTools(ctx: Pick<AppContext, 'config' | 'providers'>): ToolDef[] {
-  return [...regionTools(), sourcesTool(ctx.providers, ctx.config.disabledProviders)];
+  const bmkg = ctx.providers.find((p): p is BmkgProvider => p instanceof BmkgProvider);
+  return [
+    ...regionTools(),
+    ...(bmkg ? [...earthquakeTools(bmkg), ...weatherTools(bmkg)] : []),
+    sourcesTool(ctx.providers, ctx.config.disabledProviders),
+  ];
 }
 
 export function createServer(ctx: AppContext): McpServer {

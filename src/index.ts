@@ -1,13 +1,23 @@
 #!/usr/bin/env node
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import { loadConfig } from './core/config.js';
+import { loadConfig, userAgent } from './core/config.js';
+import { HttpClient } from './core/http.js';
 import { Logger } from './core/logger.js';
+import { BmkgProvider } from './providers/bmkg/provider.js';
+import { ALL_UPSTREAM_HOSTS } from './providers/catalog.js';
+import type { Provider } from './providers/types.js';
 import { buildTools, createServer } from './server/create.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
   const log = new Logger(config.logLevel);
-  const providers: never[] = [];
+  const http = new HttpClient({
+    allowedHosts: ALL_UPSTREAM_HOSTS,
+    userAgent: userAgent(config),
+    timeoutMs: config.httpTimeoutMs,
+    maxBytes: config.maxResponseBytes,
+  });
+  const providers: Provider[] = [new BmkgProvider(http, !config.disabledProviders.has('bmkg'))];
   const tools = buildTools({ config, providers });
   serveStdio(() => createServer({ config, log, providers, tools }));
   log.info('nusa-mcp ready on stdio');

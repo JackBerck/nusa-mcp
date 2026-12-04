@@ -54,3 +54,11 @@ cahyadsn/wilayah is MIT-licensed code and SQL, but the substance is a government
 ## Fixtures saved (`fixtures/bmkg/`)
 
 autogempa, gempaterkini, gempadirasakan, prakiraan-cuaca (Cilacap adm4), nowcast RSS. All public, no personal data. Sanitization of upstream text happens in code (M1), these are raw real samples. Quake `Potensi`/`Dirasakan`/`Wilayah` fields and nowcast titles are the untrusted free text to sanitize.
+
+## Verified during M3 (2026-12-05)
+
+- Forecast units from the BMKG portal parameter table: temperature °C, humidity %, cloud cover %, **wind speed km/jam**, visibility km (text), times in UTC plus local. The `tp` field exists in responses but is not in the table, so its unit is unverified and passed through unchanged.
+- `api.bmkg.go.id/publik/prakiraan-cuaca` accepts `adm4` only (a request with adm3 or adm2 returned 301/no data). Village codes equal the Kemendagri codes in our region dataset.
+- Nowcast: the RSS is province-level and the description lists affected kecamatan; CAP detail files can return 404 after an alert expires, so detail loading is best-effort.
+- Quake `DateTime` is UTC; the `Jam` text carries the local zone. Quake and nowcast hosts: `data.bmkg.go.id`, `www.bmkg.go.id`. Shakemap URLs on `static.bmkg.go.id` are only linked, never fetched, so that host is not on the allowlist.
+- Cache TTLs: quakes 2 min, forecast 30 min, nowcast 2 min, CAP 5 min; stale-if-error windows 60 min, 12 h, 30 min, 30 min. Local token bucket 0.5 req/s (burst 10) against BMKG's documented 60 req/min/IP.

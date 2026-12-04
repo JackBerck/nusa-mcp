@@ -25,7 +25,16 @@ afterAll(async () => {
 describe('MCP conformance over stdio', () => {
   it('lists tools with nusa_ names, annotations, titles and output schemas', async () => {
     const { tools } = await client.listTools();
-    expect(tools.length).toBeGreaterThan(0);
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      'nusa_earthquake_latest',
+      'nusa_earthquake_nearby',
+      'nusa_region_children',
+      'nusa_region_get',
+      'nusa_region_search',
+      'nusa_sources',
+      'nusa_weather_forecast',
+      'nusa_weather_warnings',
+    ]);
     for (const t of tools) {
       expect(t.name).toMatch(/^nusa_[a-z0-9_]+$/);
       expect(t.title).toBeTruthy();

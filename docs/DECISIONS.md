@@ -21,3 +21,11 @@ Context: need offline, deterministic lookup. Decision: build-time script from a 
 ## ADR-006 No logging framework, no extra runtime deps (accepted)
 
 Runtime deps: @modelcontextprotocol/server, zod, fast-xml-parser (XML for BMKG nowcast). Own 40-line stderr JSON logger avoids pino. Dev deps are standard tooling.
+
+## ADR-007 Forecast target resolution (accepted)
+
+BMKG only serves villages. Decision: village exact; kecamatan approximated by one village and flagged; kabupaten/provinsi raise `ambiguous` with kecamatan choices; no lat/lon input because no village centroids exist. Alternatives: guess a regency centre (misleading), scrape another source (not allowed).
+
+## ADR-008 Warnings matched by name, not polygon (accepted)
+
+CAP polygons are large and need point-in-polygon with trustworthy village centroids we do not have. Name matching is flagged as unconfirmed in the output.

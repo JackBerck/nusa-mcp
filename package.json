@@ -42,6 +42,6 @@
     "test": "vitest run",
     "dev": "tsx src/index.ts",
     "check": "npm run typecheck && npm run lint && npm run format && npm test",
-    "test:live": "echo live contract tests arrive with the BMKG provider (M3)"
+    "test:live": "vitest run --config vitest.live.config.ts"
   }
 }
