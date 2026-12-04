@@ -1,0 +1,34 @@
+import { McpServer } from '@modelcontextprotocol/server';
+import { VERSION, type Config } from '../core/config.js';
+import type { Logger } from '../core/logger.js';
+import type { Provider } from '../providers/types.js';
+import type { ToolDef } from '../tools/define.js';
+import { sourcesTool } from '../tools/sources.js';
+
+/** Static server instructions. Never include upstream text here. */
+export const SERVER_INSTRUCTIONS = [
+  'Unofficial server for Indonesian public data (regions, BMKG, BPS). Not affiliated with any government body.',
+  'Resolve place names with nusa_region_search before calling weather tools; if results are ambiguous, ask the user which one they mean.',
+  'Always cite the source and attribution fields from each result. Do not alter official figures.',
+  'If a result has cache "stale" or warnings, tell the user. If a source returns an error, report it; never invent data.',
+].join(' ');
+
+export interface AppContext {
+  config: Config;
+  log: Logger;
+  providers: Provider[];
+  tools: ToolDef[];
+}
+
+export function buildTools(ctx: Pick<AppContext, 'config' | 'providers'>): ToolDef[] {
+  return [sourcesTool(ctx.providers, ctx.config.disabledProviders)];
+}
+
+export function createServer(ctx: AppContext): McpServer {
+  const server = new McpServer(
+    { name: 'nusa-mcp', version: VERSION },
+    { instructions: SERVER_INSTRUCTIONS },
+  );
+  for (const tool of ctx.tools) tool.register(server, ctx.log);
+  return server;
+}
