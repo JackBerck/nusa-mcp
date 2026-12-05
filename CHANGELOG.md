@@ -4,6 +4,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Changed
+
+- Published `0.1.0-rc.1` to npm (tags `next` and `latest`). README install instructions now use `npx -y nusa-mcp@next`.
+
 ## [0.1.0-rc.1] - 2026-12-05
 
 ### Added

@@ -13,7 +13,7 @@
 
 </div>
 
-> **Proyek komunitas, tidak berafiliasi** dengan BMKG, BPS, Bank Indonesia, Kemendagri, atau lembaga pemerintah mana pun. Akurasi data adalah tanggung jawab sumbernya. Status: `0.1.0-rc.1` (release candidate), belum ada di npm.
+> **Proyek komunitas, tidak berafiliasi** dengan BMKG, BPS, Bank Indonesia, Kemendagri, atau lembaga pemerintah mana pun. Akurasi data adalah tanggung jawab sumbernya. Status: `0.1.0-rc.1` (release candidate), tersedia di npm dengan tag `next`.
 
 ## Daftar isi
 
@@ -43,7 +43,13 @@ Server sejenis sudah ada. Perbandingan jujur ada di [docs/COMPETITIVE-ANALYSIS.m
 
 ## Mulai cepat
 
-Butuh Node.js 20 atau lebih baru. Paket belum dipublikasikan ke npm, jalankan dari sumber:
+Butuh Node.js 20 atau lebih baru. Jalankan langsung dari npm (versi rilis kandidat):
+
+```bash
+npx -y nusa-mcp@next      # transport stdio
+```
+
+Atau dari sumber:
 
 ```bash
 git clone https://github.com/JackBerck/nusa-mcp.git
@@ -56,13 +62,13 @@ Tanpa konfigurasi apa pun, alat wilayah dan BMKG langsung bisa dipakai. Alat BPS
 
 ## Konfigurasi klien MCP
 
-Ganti path dengan lokasi `dist/index.js` Anda.
+Contoh di bawah memakai `npx`. Jika menjalankan dari sumber, ganti dengan `node /path/ke/nusa-mcp/dist/index.js`.
 
 <details open>
 <summary><b>Claude Code</b></summary>
 
 ```bash
-claude mcp add nusa -- node /path/ke/nusa-mcp/dist/index.js
+claude mcp add nusa -- npx -y nusa-mcp@next
 ```
 
 </details>
@@ -70,25 +76,15 @@ claude mcp add nusa -- node /path/ke/nusa-mcp/dist/index.js
 <details>
 <summary><b>Claude Desktop</b> (<code>claude_desktop_config.json</code>)</summary>
 
-Windows:
-
 ```json
 {
   "mcpServers": {
-    "nusa": { "command": "node", "args": ["D:\\Code\\nusa-mcp\\dist\\index.js"] }
+    "nusa": { "command": "npx", "args": ["-y", "nusa-mcp@next"] }
   }
 }
 ```
 
-macOS / Linux:
-
-```json
-{
-  "mcpServers": {
-    "nusa": { "command": "node", "args": ["/home/saya/nusa-mcp/dist/index.js"] }
-  }
-}
-```
+Di Windows, jika `npx` tidak ditemukan, pakai `"command": "cmd"` dengan `"args": ["/c", "npx", "-y", "nusa-mcp@next"]`.
 
 </details>
 

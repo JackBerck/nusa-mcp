@@ -12,7 +12,7 @@
 
 </div>
 
-> **Community project, not affiliated** with BMKG, BPS, Bank Indonesia, the Ministry of Home Affairs or any government body. Data accuracy is the responsibility of the source. Status: `0.1.0-rc.1` (release candidate), not on npm yet.
+> **Community project, not affiliated** with BMKG, BPS, Bank Indonesia, the Ministry of Home Affairs or any government body. Data accuracy is the responsibility of the source. Status: `0.1.0-rc.1` (release candidate), available on npm under the `next` tag.
 
 ## Features
 
@@ -28,7 +28,13 @@ Similar servers exist; see the honest comparison in [docs/COMPETITIVE-ANALYSIS.m
 
 ## Quickstart
 
-Requires Node.js 20+. Not published to npm yet; run from source:
+Requires Node.js 20+. Run straight from npm (release candidate):
+
+```bash
+npx -y nusa-mcp@next      # stdio transport
+```
+
+Or from source:
 
 ```bash
 git clone https://github.com/JackBerck/nusa-mcp.git
@@ -41,20 +47,20 @@ Regions and BMKG need no configuration. BPS tools need a free key.
 
 ## MCP client configuration
 
-Replace the path with your `dist/index.js` location.
+Examples use `npx`. From source, use `node /path/to/nusa-mcp/dist/index.js` instead.
 
-**Claude Code**: `claude mcp add nusa -- node /path/to/nusa-mcp/dist/index.js`
+**Claude Code**: `claude mcp add nusa -- npx -y nusa-mcp@next`
 
-**Claude Desktop** (`claude_desktop_config.json`), Windows:
+**Claude Desktop** (`claude_desktop_config.json`):
 
 ```json
-{ "mcpServers": { "nusa": { "command": "node", "args": ["D:\\Code\\nusa-mcp\\dist\\index.js"] } } }
+{ "mcpServers": { "nusa": { "command": "npx", "args": ["-y", "nusa-mcp@next"] } } }
 ```
 
-macOS / Linux: use `"/home/me/nusa-mcp/dist/index.js"`.
+On Windows, if `npx` is not found, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "nusa-mcp@next"]`.
 
 **Cursor** (`.cursor/mcp.json`): same JSON as Claude Desktop.
-**VS Code** (`.vscode/mcp.json`): `{ "servers": { "nusa": { "type": "stdio", "command": "node", "args": ["/path/to/nusa-mcp/dist/index.js"] } } }`
+**VS Code** (`.vscode/mcp.json`): `{ "servers": { "nusa": { "type": "stdio", "command": "npx", "args": ["-y", "nusa-mcp@next"] } } }`
 
 **BPS key**: register free at <https://webapi.bps.go.id/developer/> and pass it as `"env": { "BPS_API_KEY": "..." }` in the server config. Never paste it into chat. Without it, `nusa_stats_*` return `requires_api_key` with registration steps.
 
