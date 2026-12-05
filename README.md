@@ -1,88 +1,220 @@
+<div align="center">
+
 # nusa-mcp
 
-**Unofficial** MCP server untuk data publik Indonesia: kode wilayah, gempa dan cuaca BMKG, serta statistik BPS. / **Unofficial** MCP server for Indonesian public data: region codes, BMKG earthquakes and weather, and BPS statistics.
+**MCP server tidak resmi untuk data publik Indonesia**: kode wilayah, gempa dan cuaca BMKG, statistik BPS. Dengan atribusi sumber di setiap hasil.
 
-> Status: `0.1.0-rc.1`, belum dipublikasikan / not yet published. Proyek komunitas, **tidak berafiliasi** dengan BMKG, BPS, Bank Indonesia, Kemendagri, atau lembaga pemerintah mana pun. Akurasi data adalah tanggung jawab sumbernya. / Community project, **not affiliated** with BMKG, BPS, Bank Indonesia, the Ministry of Home Affairs or any government body. Data accuracy is the responsibility of the source.
+[![CI](https://github.com/JackBerck/nusa-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/JackBerck/nusa-mcp/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node >=20](https://img.shields.io/badge/node-%3E%3D20-339933.svg)](package.json)
+[![MCP](https://img.shields.io/badge/MCP-2026--07--28-6f42c1.svg)](https://modelcontextprotocol.io)
 
-## Mengapa ini berbeda / Why this one
+[Bahasa Indonesia](README.md) | [English](README.en.md)
 
-- **Sedikit alat, sesuai niat** (10 alat), bukan satu alat per endpoint. / **10 intent-level tools**, not one per endpoint.
-- **Atribusi dan sumber di setiap hasil**: `source`, `sourceUrl`, `attribution`, `retrievedAt`, `dataAsOf`, `cache` (`hit|miss|stale`), `warnings`. Data resmi hanya dibentuk ulang, tidak diubah. / Source and attribution on every result; official data is reshaped, never altered.
-- **Lapisan wilayah offline** (Kepmendagri 2025, 91.599 baris sampai desa) dengan alias ("Jogja", "jateng", "Solo") dan penanganan nama ganda. / **Offline region layer** with aliases and explicit ambiguity.
-- **Aman secara bawaan**: daftar host tetap, teks dari upstream dibersihkan, HTTP hanya `127.0.0.1` dengan validasi Host/Origin, tanpa data pribadi, tanpa scraping. / Secure defaults.
-- Gagal dengan jujur: `not_found`, `upstream_unavailable`, `rate_limited`, `requires_api_key`, `stale`. / Honest failures, never invented data.
+</div>
 
-Server sejenis sudah ada (lihat [docs/COMPETITIVE-ANALYSIS.md](docs/COMPETITIVE-ANALYSIS.md)); proyek ini fokus pada kepatuhan, atribusi, dan lapisan wilayah bersama. / Similar servers exist; this one focuses on compliance, attribution and a shared region layer.
+> **Proyek komunitas, tidak berafiliasi** dengan BMKG, BPS, Bank Indonesia, Kemendagri, atau lembaga pemerintah mana pun. Akurasi data adalah tanggung jawab sumbernya. Status: `0.1.0-rc.1` (release candidate), belum ada di npm.
 
-## Mulai cepat (60 detik) / Quickstart
+## Daftar isi
 
-Butuh Node.js 20+. Belum ada di npm, jalankan dari sumber: / Requires Node.js 20+. Not on npm yet; run from source:
+- [Fitur](#fitur)
+- [Mulai cepat](#mulai-cepat)
+- [Konfigurasi klien MCP](#konfigurasi-klien-mcp)
+- [Alat (10)](#alat-10)
+- [Contoh percakapan](#contoh-percakapan)
+- [Resource dan prompt](#resource-dan-prompt)
+- [Variabel lingkungan](#variabel-lingkungan)
+- [Mode HTTP](#mode-http)
+- [Batasan dan kepatuhan](#batasan-dan-kepatuhan)
+- [Pengembangan](#pengembangan)
+- [Atribusi dan lisensi](#atribusi-dan-lisensi)
+
+## Fitur
+
+- **10 alat berbasis niat**, bukan satu alat per endpoint. Nama konsisten `nusa_*`, semua read-only, punya `outputSchema` dan `structuredContent`.
+- **Atribusi dan jejak sumber di setiap hasil**: `source`, `sourceUrl`, `attribution`, `retrievedAt`, `dataAsOf`, `cache` (`hit|miss|stale`), `warnings`. Data resmi hanya dibentuk ulang, tidak diubah atau diisi.
+- **Lapisan wilayah offline**: 91.599 baris Kepmendagri 2025 (provinsi sampai desa/kelurahan), alias ("Jogja", "jateng", "Solo"), nama ganda ditandai `ambiguous`.
+- **Gagal dengan jujur**: `not_found`, `upstream_unavailable`, `rate_limited`, `requires_api_key`, `upstream_schema_changed`, data usang diberi tanda `stale`.
+- **Aman secara bawaan**: daftar host tetap (tanpa SSRF), teks dari upstream dibersihkan, HTTP hanya `127.0.0.1` dengan validasi Host/Origin, tanpa data pribadi, tanpa scraping.
+- **Tangguh**: cache per sumber, single-flight, stale-if-error, retry dengan jitter, rate limiter, circuit breaker.
+- **Teruji**: 117 tes offline, tes konformansi MCP lewat klien resmi, 25 kasus evaluasi, tes kontrak langsung (tidak memblokir).
+
+Server sejenis sudah ada. Perbandingan jujur ada di [docs/COMPETITIVE-ANALYSIS.md](docs/COMPETITIVE-ANALYSIS.md). Fokus proyek ini: kepatuhan, atribusi, dan satu lapisan wilayah yang dipakai semua alat.
+
+## Mulai cepat
+
+Butuh Node.js 20 atau lebih baru. Paket belum dipublikasikan ke npm, jalankan dari sumber:
 
 ```bash
-git clone <repo-url> nusa-mcp && cd nusa-mcp
+git clone https://github.com/JackBerck/nusa-mcp.git
+cd nusa-mcp
 npm ci && npm run build
-node dist/index.js        # stdio
+node dist/index.js        # transport stdio
 ```
 
-Setelah dipublikasikan / once published: `npx -y nusa-mcp`.
+Tanpa konfigurasi apa pun, alat wilayah dan BMKG langsung bisa dipakai. Alat BPS butuh kunci gratis (lihat [BPS](#kunci-bps)).
 
-### Claude Code
+## Konfigurasi klien MCP
+
+Ganti path dengan lokasi `dist/index.js` Anda.
+
+<details open>
+<summary><b>Claude Code</b></summary>
 
 ```bash
-claude mcp add nusa -- node /path/to/nusa-mcp/dist/index.js
+claude mcp add nusa -- node /path/ke/nusa-mcp/dist/index.js
 ```
 
-### Claude Desktop (`claude_desktop_config.json`)
+</details>
+
+<details>
+<summary><b>Claude Desktop</b> (<code>claude_desktop_config.json</code>)</summary>
 
 Windows:
 
 ```json
-{ "mcpServers": { "nusa": { "command": "node", "args": ["D:\\Code\\nusa-mcp\\dist\\index.js"] } } }
+{
+  "mcpServers": {
+    "nusa": { "command": "node", "args": ["D:\\Code\\nusa-mcp\\dist\\index.js"] }
+  }
+}
 ```
 
-macOS/Linux: `"args": ["/home/me/nusa-mcp/dist/index.js"]`.
-
-### Cursor (`.cursor/mcp.json`) dan VS Code (`.vscode/mcp.json`)
+macOS / Linux:
 
 ```json
-{ "mcpServers": { "nusa": { "command": "node", "args": ["/path/to/nusa-mcp/dist/index.js"] } } }
+{
+  "mcpServers": {
+    "nusa": { "command": "node", "args": ["/home/saya/nusa-mcp/dist/index.js"] }
+  }
+}
 ```
 
-VS Code memakai kunci `servers` dan `"type": "stdio"`. / VS Code uses the `servers` key and `"type": "stdio"`.
+</details>
 
-### Dengan kunci BPS / With a BPS key
+<details>
+<summary><b>Cursor</b> (<code>.cursor/mcp.json</code>)</summary>
 
-Daftar gratis di <https://webapi.bps.go.id/developer/>, lalu tambahkan `"env": { "BPS_API_KEY": "..." }` pada konfigurasi server. Jangan tempel kunci ke chat. Tanpa kunci, alat BPS mengembalikan `requires_api_key`. / Register for free, then add the key as an env var. Without it, BPS tools return `requires_api_key`.
+```json
+{ "mcpServers": { "nusa": { "command": "node", "args": ["/path/ke/nusa-mcp/dist/index.js"] } } }
+```
 
-## Alat / Tools
+</details>
 
-`nusa_region_search`, `nusa_region_get`, `nusa_region_children`, `nusa_earthquake_latest`, `nusa_earthquake_nearby`, `nusa_weather_forecast`, `nusa_weather_warnings`, `nusa_stats_search`, `nusa_stats_get`, `nusa_sources`. Detail dan contoh: [docs/TOOLS.md](docs/TOOLS.md). Juga 3 resource (`nusa://glossary`, `nusa://sources`, `nusa://regions/summary`) dan 3 prompt.
+<details>
+<summary><b>VS Code</b> (<code>.vscode/mcp.json</code>)</summary>
 
-## Contoh percakapan / Example conversations
+```json
+{
+  "servers": {
+    "nusa": { "type": "stdio", "command": "node", "args": ["/path/ke/nusa-mcp/dist/index.js"] }
+  }
+}
+```
 
-**Pengguna:** Ada gempa hari ini dekat Cilacap? → agen memanggil `nusa_region_search("Cilacap")`, lalu `nusa_earthquake_nearby(lat, lon, 300)`, lalu menjawab dengan "Sumber: BMKG" dan catatan bahwa hasil bersifat turunan dari daftar terbaru BMKG.
-**User:** Weather in Purwokerto Timur for 3 days → `nusa_weather_forecast(place="Purwokerto Timur")`. BMKG forecasts per village, so the tool uses a representative village of the kecamatan and says so in `warnings`.
-**Pengguna:** Kecamatan apa saja di Kabupaten Purbalingga? → `nusa_region_search` lalu `nusa_region_children(code="33.03")` (18 kecamatan).
+</details>
 
-## Batasan penting / Important limits
+### Kunci BPS
 
-- Prakiraan BMKG hanya per desa/kelurahan. Masukan koordinat tidak didukung (dataset terbuka tidak punya titik desa). / Forecasts are per village; coordinates are not supported.
-- Daftar gempa BMKG hanya jendela terbaru, bukan katalog. / BMKG quake lists are short recent windows.
-- Alat BPS diuji dengan fixture sintetis dari contoh resmi OpenAPI BPS; verifikasi dengan kunci asli belum dilakukan. / BPS tools are tested with synthetic fixtures only; not yet verified with a real key.
-- **Izin BMKG:** ketentuan BMKG (diperbarui 8 Juli 2026) mewajibkan izin tertulis untuk pengemasan ulang, integrasi ke aplikasi pihak ketiga, dan penggunaan komersial. Gunakan secara lokal/non-komersial dan lihat [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md). / BMKG terms require written permission for repackaging, third-party integration and commercial use.
+Daftar gratis di <https://webapi.bps.go.id/developer/>, lalu isi sebagai variabel lingkungan server (jangan ditempel ke chat):
 
-## Mode HTTP / HTTP mode
+```json
+{
+  "mcpServers": {
+    "nusa": { "command": "node", "args": ["..."], "env": { "BPS_API_KEY": "kunci-anda" } }
+  }
+}
+```
+
+Tanpa kunci, `nusa_stats_*` mengembalikan `requires_api_key` beserta petunjuk pendaftaran, tidak error.
+
+## Alat (10)
+
+| Alat                     | Fungsi                                                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `nusa_region_search`     | Cari wilayah berdasarkan nama (fuzzy, alias, singkatan `Kab.`/`Kec.`), kode resmi, hierarki, `confidence`, `ambiguous` |
+| `nusa_region_get`        | Satu wilayah menurut kode (path, titik pusat provinsi/kabupaten, zona WIB/WITA/WIT)                                    |
+| `nusa_region_children`   | Anak wilayah, bisa langsung ke level lebih dalam, dengan `cursor`                                                      |
+| `nusa_earthquake_latest` | Gempa terbaru, M5.0+, atau dirasakan (BMKG)                                                                            |
+| `nusa_earthquake_nearby` | Gempa dalam radius dari koordinat (turunan lokal, ditandai `derived`)                                                  |
+| `nusa_weather_forecast`  | Prakiraan 3 hari per desa/kelurahan dari nama tempat atau kode wilayah                                                 |
+| `nusa_weather_warnings`  | Peringatan dini cuaca (nowcast CAP), filter provinsi atau kode                                                         |
+| `nusa_stats_search`      | Cari indikator, variabel, tabel, publikasi, rilis BPS                                                                  |
+| `nusa_stats_get`         | Ambil nilai variabel BPS dengan label, satuan, periode                                                                 |
+| `nusa_sources`           | Status sumber, kata atribusi, catatan ketentuan, status kunci                                                          |
+
+Skema, contoh panggilan, dan satuan: [docs/TOOLS.md](docs/TOOLS.md).
+
+## Contoh percakapan
+
+**Ada gempa hari ini dekat Cilacap?**
+Agen memanggil `nusa_region_search("Cilacap")` lalu `nusa_earthquake_nearby(lat, lon, 300)`. Jawaban menyebut "Sumber: BMKG" dan bahwa hasil berasal dari daftar terbaru BMKG, bukan katalog penuh.
+
+**Cuaca Purwokerto Timur 3 hari?**
+`nusa_weather_forecast(place="Purwokerto Timur")`. BMKG hanya punya prakiraan per desa, jadi alat memakai satu desa perwakilan kecamatan dan menjelaskannya di `warnings`.
+
+**Kecamatan apa saja di Kabupaten Purbalingga?**
+`nusa_region_search` lalu `nusa_region_children(code="33.03")` menghasilkan 18 kecamatan.
+
+**Berapa inflasi terakhir?**
+`nusa_stats_search(query="inflasi")` (butuh kunci BPS), jawaban menyertakan periode dan satuan.
+
+## Resource dan prompt
+
+Resource: `nusa://glossary` (istilah dan satuan), `nusa://sources` (katalog sumber), `nusa://regions/summary` (versi dataset, 38 provinsi). Prompt: `earthquake_situation_brief`, `regional_weather_brief`, `statistics_lookup`.
+
+## Variabel lingkungan
+
+Semua opsional. Contoh lengkap: [.env.example](.env.example).
+
+| Variabel                                                | Default              | Keterangan                                                 |
+| ------------------------------------------------------- | -------------------- | ---------------------------------------------------------- |
+| `BPS_API_KEY`                                           | kosong               | Kunci BPS, mengaktifkan `nusa_stats_*`                     |
+| `NUSA_DISABLE_PROVIDERS`                                | kosong               | Daftar dipisah koma: `bmkg,bps`                            |
+| `NUSA_CONTACT`                                          | kosong               | Email atau URL yang ditambahkan ke User-Agent              |
+| `NUSA_HTTP_TIMEOUT_MS`                                  | `10000`              | Batas waktu permintaan upstream                            |
+| `NUSA_MAX_RESPONSE_BYTES`                               | `5000000`            | Batas ukuran respons upstream                              |
+| `NUSA_LOG_LEVEL`                                        | `info`               | `silent`, `error`, `warn`, `info`, `debug` (log ke stderr) |
+| `NUSA_TRANSPORT`                                        | `stdio`              | `stdio` atau `http` (juga flag `--http`)                   |
+| `NUSA_HTTP_HOST` / `NUSA_HTTP_PORT`                     | `127.0.0.1` / `3000` | Alamat bind mode HTTP                                      |
+| `NUSA_HTTP_API_KEY`                                     | kosong               | Bearer token, wajib jika bind bukan loopback               |
+| `NUSA_HTTP_ALLOWED_HOSTS` / `NUSA_HTTP_ALLOWED_ORIGINS` | kosong               | Daftar Host/Origin yang diizinkan                          |
+| `NUSA_HTTP_RATE_PER_MIN`                                | `120`                | Batas permintaan per alamat klien                          |
+
+## Mode HTTP
 
 ```bash
-NUSA_TRANSPORT=http node dist/index.js        # 127.0.0.1:3000, POST /mcp, /healthz, /readyz
+NUSA_TRANSPORT=http node dist/index.js
+# POST http://127.0.0.1:3000/mcp   (stateless Streamable HTTP, tanpa SSE)
+# GET  /healthz  /readyz
 ```
 
-Untuk bind selain loopback wajib `NUSA_HTTP_API_KEY` (>=16 karakter) dan `NUSA_HTTP_ALLOWED_HOSTS`; server menolak start jika tidak. Pasang TLS di depan (reverse proxy). Lihat [docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md). Konfigurasi lengkap: [.env.example](.env.example).
+Bind selain loopback **ditolak** kecuali `NUSA_HTTP_API_KEY` (min. 16 karakter) dan `NUSA_HTTP_ALLOWED_HOSTS` diisi. Server berbicara HTTP biasa: pasang TLS lewat reverse proxy. Model keamanan lengkap: [docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md).
 
-## Pengembangan / Development
+## Batasan dan kepatuhan
 
-`npm run check` (typecheck, lint, format, 100+ tes offline), `npm run test:live` (kontrak langsung, tidak memblokir). Dokumen: [ARCHITECTURE](docs/ARCHITECTURE.md), [RELIABILITY](docs/RELIABILITY.md), [REGION-DATA](docs/REGION-DATA.md), [ADDING-A-PROVIDER](docs/ADDING-A-PROVIDER.md), [CONTRIBUTING](CONTRIBUTING.md).
+- **Izin BMKG.** Ketentuan BMKG (diperbarui 8 Juli 2026) mewajibkan izin tertulis untuk pengemasan ulang, integrasi ke aplikasi pihak ketiga, dan penggunaan komersial. Proyek ini dirancang untuk dijalankan lokal oleh pengguna sendiri dan tidak menyediakan layanan terhosting. Detail: [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md).
+- Prakiraan BMKG hanya per desa/kelurahan. Masukan koordinat tidak didukung karena dataset terbuka tidak punya titik desa.
+- Daftar gempa BMKG hanya jendela terbaru, bukan katalog sejarah.
+- Alat BPS baru diuji dengan fixture sintetis dari contoh OpenAPI resmi BPS. Verifikasi dengan kunci asli belum dilakukan.
+- Kode wilayah berasal dari dump SQL MIT pihak ketiga ([cahyadsn/wilayah](https://github.com/cahyadsn/wilayah)); lisensi redistribusi datanya dan kesesuaiannya dengan lampiran resmi belum diverifikasi ([docs/REGION-DATA.md](docs/REGION-DATA.md)).
+- Tidak ada data pribadi, tidak ada scraping, tidak ada akses di balik login atau CAPTCHA.
 
-## Atribusi / Attribution
+## Pengembangan
 
-Data wilayah: Kepmendagri No. 300.2.2-2430 Tahun 2025. Cuaca dan gempa: **Sumber: BMKG**. Statistik: _This service uses the Badan Pusat Statistik (BPS) API._ Kode dan nama wilayah dibangun dari repositori MIT `cahyadsn/wilayah`. Lisensi kode: MIT. Lisensi tidak berlaku untuk data sumber.
+```bash
+npm ci
+npm run check        # typecheck, lint, format, tes offline
+npm run test:live    # kontrak langsung ke BMKG (BPS jika BPS_API_KEY ada), tidak memblokir
+npm run bench        # benchmark offline
+```
+
+Dokumen: [ARCHITECTURE](docs/ARCHITECTURE.md), [RELIABILITY](docs/RELIABILITY.md), [REGION-DATA](docs/REGION-DATA.md), [ADDING-A-PROVIDER](docs/ADDING-A-PROVIDER.md), [EVALUATION](docs/EVALUATION.md), [BENCHMARK](docs/BENCHMARK.md), [CONTRIBUTING](CONTRIBUTING.md), [CHANGELOG](CHANGELOG.md), [SECURITY](SECURITY.md).
+
+## Atribusi dan lisensi
+
+- Wilayah: Kepmendagri No. 300.2.2-2430 Tahun 2025 (dibangun dari `cahyadsn/wilayah`, MIT).
+- Cuaca dan gempa: **Sumber: BMKG**.
+- Statistik: _This service uses the Badan Pusat Statistik (BPS) API._
+
+Kode: [MIT](LICENSE). Lisensi ini tidak berlaku untuk data sumber, yang tunduk pada ketentuan penerbitnya.

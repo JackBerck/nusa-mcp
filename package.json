@@ -57,5 +57,13 @@
     "gempa",
     "cuaca",
     "wilayah"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JackBerck/nusa-mcp.git"
+  },
+  "homepage": "https://github.com/JackBerck/nusa-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/JackBerck/nusa-mcp/issues"
+  }
 }
