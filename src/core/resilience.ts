@@ -68,6 +68,8 @@ export class CircuitBreaker {
   private failures = 0;
   private openedAt = 0;
   private state: BreakerState = 'closed';
+  /** Start of the single in-flight half-open probe (0 = none). Expires after cooldownMs. */
+  private probeAt = 0;
 
   constructor(
     private readonly threshold = 5,
@@ -84,6 +86,16 @@ export class CircuitBreaker {
 
   /** Throws circuit_open when calls should be short-circuited. */
   guard(): void {
+    if (this.current === 'half_open') {
+      const t = this.now();
+      if (this.probeAt && t - this.probeAt < this.cooldownMs) {
+        throw new NusaError('circuit_open', 'Source is being probed; calls are paused.', {
+          retryAfterSeconds: 1,
+        });
+      }
+      this.probeAt = t || 1; // only one probe at a time
+      return;
+    }
     if (this.current === 'open') {
       const remaining = Math.ceil((this.cooldownMs - (this.now() - this.openedAt)) / 1000);
       throw new NusaError('circuit_open', 'Source is temporarily failing; calls are paused.', {
@@ -93,11 +105,13 @@ export class CircuitBreaker {
   }
 
   success(): void {
+    this.probeAt = 0;
     this.failures = 0;
     this.state = 'closed';
   }
 
   failure(): void {
+    this.probeAt = 0;
     this.failures += 1;
     if (this.state === 'half_open' || this.failures >= this.threshold) {
       this.state = 'open';

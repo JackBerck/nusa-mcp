@@ -69,7 +69,7 @@ export interface RunningHttp {
 
 /**
  * Stateless Streamable HTTP endpoint at POST /mcp plus /healthz and /readyz.
- * Order of checks: Host, Origin, route, rate limit, auth, body size, then the MCP handler.
+ * Order of checks: Host, Origin, route, auth (with its own failure limiter), rate limit, body size, then the MCP handler.
  */
 export async function startHttp(ctx: AppContext): Promise<RunningHttp> {
   const cfg = ctx.config.http;
@@ -91,16 +91,24 @@ export async function startHttp(ctx: AppContext): Promise<RunningHttp> {
       ? localhostOriginValidation()
       : originValidation(cfg.allowedOrigins);
 
-  const buckets = new Map<string, TokenBucket>();
-  const limited = (ip: string): boolean => {
-    if (buckets.size > 5000) buckets.clear(); // crude bound against memory growth
-    let b = buckets.get(ip);
-    if (!b) {
-      b = new TokenBucket(cfg.ratePerMin, cfg.ratePerMin / 60);
-      buckets.set(ip, b);
-    }
-    return b.tryTake() > 0;
+  // Separate buckets: failed auth must not drain the quota of authenticated callers.
+  const makeLimiter = (perMin: number) => {
+    const buckets = new Map<string, TokenBucket>();
+    return (ip: string): boolean => {
+      if (buckets.size > 5000) {
+        // Bound memory by dropping the oldest entries, not by resetting everyone's limit.
+        for (const k of [...buckets.keys()].slice(0, 2500)) buckets.delete(k);
+      }
+      let b = buckets.get(ip);
+      if (!b) {
+        b = new TokenBucket(perMin, perMin / 60);
+        buckets.set(ip, b);
+      }
+      return b.tryTake() > 0;
+    };
   };
+  const limited = makeLimiter(cfg.ratePerMin);
+  const authFailLimited = makeLimiter(Math.min(cfg.ratePerMin, 30));
 
   const server = createServer((req, res) => {
     const requestId = newRequestId();
@@ -129,11 +137,15 @@ export async function startHttp(ctx: AppContext): Promise<RunningHttp> {
       if (path !== '/mcp') return send(res, 404, { error: 'not_found' });
       if (req.method !== 'POST')
         return send(res, 405, { error: 'method_not_allowed' }, { allow: 'POST' });
-      if (limited(req.socket.remoteAddress ?? 'unknown')) {
-        return send(res, 429, { error: 'rate_limited' }, { 'retry-after': '10' });
-      }
+      const ip = req.socket.remoteAddress ?? 'unknown';
       if (cfg.apiKey && !bearerOk(req, cfg.apiKey)) {
+        if (authFailLimited(ip)) {
+          return send(res, 429, { error: 'rate_limited' }, { 'retry-after': '10' });
+        }
         return send(res, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' });
+      }
+      if (limited(ip)) {
+        return send(res, 429, { error: 'rate_limited' }, { 'retry-after': '10' });
       }
       const len = Number(req.headers['content-length']);
       if (!Number.isFinite(len)) return send(res, 411, { error: 'length_required' });

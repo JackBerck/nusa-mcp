@@ -1,3 +1,4 @@
+import { NusaError } from '../src/core/errors.js';
 import { describe, expect, it } from 'vitest';
 import { TtlCache } from '../src/core/cache.js';
 import { CircuitBreaker, TokenBucket, backoffMs } from '../src/core/resilience.js';
@@ -37,6 +38,17 @@ describe('TtlCache', () => {
     expect(r.cache).toBe('stale');
     expect(r.value).toBe('v1');
     expect(r.ageSeconds).toBeGreaterThanOrEqual(0);
+  });
+  it('never serves stale data for caller or configuration errors', async () => {
+    let t = 0;
+    const c = new TtlCache<string>({ now: () => t });
+    await c.get('k', 100, 10_000, async () => 'v1');
+    t = 500;
+    await expect(
+      c.get('k', 100, 10_000, async () => {
+        throw new NusaError('requires_api_key', 'bad key');
+      }),
+    ).rejects.toMatchObject({ code: 'requires_api_key' });
   });
   it('throws when stale window is exceeded', async () => {
     let t = 0;
@@ -90,6 +102,16 @@ describe('CircuitBreaker', () => {
     cb.guard();
     cb.success();
     expect(cb.current).toBe('closed');
+  });
+  it('lets only one probe through while half-open', () => {
+    let t = 0;
+    const cb = new CircuitBreaker(1, 1000, () => t);
+    cb.failure();
+    t = 1001;
+    cb.guard();
+    expect(() => cb.guard()).toThrowError(expect.objectContaining({ code: 'circuit_open' }));
+    cb.success();
+    cb.guard();
   });
   it('re-opens immediately on a half-open failure', () => {
     let t = 0;
