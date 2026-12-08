@@ -28,6 +28,14 @@ export function resolveDomain(
   const r = idx.get(input.region_code);
   if (!r) throw new NusaError('not_found', `No region with code ${input.region_code}.`);
   const [a, b] = input.region_code.split('.');
+  // BPS and Kemendagri number the Papua provinces differently (for example BPS used 9100 for
+  // Papua Barat and 9400 for Papua), and the 2022 splits are unverified. Never guess there.
+  if (a !== undefined && Number(a) >= 91 && Number(a) <= 96) {
+    throw new NusaError(
+      'invalid_input',
+      `BPS domain ids for the Papua provinces (region codes 91 to 96) do not follow Kemendagri numbering. Pass the BPS domain id explicitly in "domain" (see the BPS domain list).`,
+    );
+  }
   const domain = b ? `${a}${b}` : `${a}00`;
   return {
     domain,

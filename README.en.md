@@ -13,6 +13,8 @@
 </div>
 
 > **Community project, not affiliated** with BMKG, BPS, Bank Indonesia, the Ministry of Home Affairs or any government body. Data accuracy is the responsibility of the source. Status: `0.1.0-rc.1` (release candidate), available on npm under the `next` tag.
+>
+> **Verification status:** the BMKG tools were tested live against the real API (2026-12-08), but written permission from BMKG has not been obtained yet. The BPS tools were only tested with synthetic data because no API key was available. A sample of region codes matched BMKG (74 of 76); the dataset has not been fully audited against the official Kepmendagri annex.
 
 ## Features
 

@@ -14,6 +14,8 @@
 </div>
 
 > **Proyek komunitas, tidak berafiliasi** dengan BMKG, BPS, Bank Indonesia, Kemendagri, atau lembaga pemerintah mana pun. Akurasi data adalah tanggung jawab sumbernya. Status: `0.1.0-rc.1` (release candidate), tersedia di npm dengan tag `next`.
+>
+> **Status verifikasi:** alat BMKG sudah diuji langsung terhadap API asli (2026-12-08), tetapi izin tertulis dari BMKG belum diperoleh. Alat BPS baru diuji dengan data sintetis karena belum ada kunci API. Sampel kode wilayah cocok dengan data BMKG (74 dari 76), dan belum diaudit penuh terhadap lampiran resmi Kepmendagri.
 
 ## Daftar isi
 
