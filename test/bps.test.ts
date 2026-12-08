@@ -179,6 +179,14 @@ describe('BPS with a key (synthetic fixtures)', () => {
     expect(sc.data.truncated).toBe(true);
     expect(sc.warnings.join(' ')).toContain('derived from region code');
   });
+  it('refuses to derive a BPS domain for the Papua provinces and accepts an explicit domain', async () => {
+    const s = setup();
+    const derived = await s.run(s.get, { variable_id: 145, region_code: '94' });
+    expect(derived.isError).toBe(true);
+    expect(JSON.stringify(derived.content)).toContain('explicitly');
+    const explicit = await s.run(s.get, { variable_id: 145, region_code: '94', domain: '0000' });
+    expect(explicit.isError).not.toBe(true);
+  });
   it('maps BPS 401 KEY_MISSING to requires_api_key without leaking the key and does not trip the breaker', async () => {
     const s = setup({ routes: { '/indicators/': () => json(fx('key-missing-401.json'), 401) } });
     for (let i = 0; i < 8; i++) {

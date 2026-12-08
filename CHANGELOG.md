@@ -6,6 +6,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Fixed
 
+- BPS: `region_code` in the Papua provinces (91 to 96) no longer derives a BPS domain id, because BPS and Kemendagri numbering differ there. The tool now asks for an explicit `domain`.
 - HTTP: auth is checked before the rate limit. Failed auth uses its own bucket, so bad requests no longer drain the quota of authenticated callers.
 - HTTP: the per-address limiter evicts old entries instead of resetting every limit at once.
 - Cache: stale-if-error no longer masks `invalid_input`, `requires_api_key`, `provider_disabled` or `host_not_allowed`.
@@ -13,6 +14,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- `scripts/verify-regions-bmkg.mjs`: repeatable spot check of region codes and names against BMKG.
+- Live verification on 2026-12-08: BMKG contract tests pass against the real API, and BPS returns the same `KEY_MISSING` 401 body as our fixture. BPS data endpoints are still unverified (no API key).
 - `docs/BMKG-PERMISSION-REQUEST.md`: draft request to BMKG (not yet sent).
 
 ### Changed
