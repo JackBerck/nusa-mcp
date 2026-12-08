@@ -1,4 +1,13 @@
+import { NusaError, type ErrorCode } from './errors.js';
 import type { Clock } from './resilience.js';
+
+/** Caller mistakes and config problems must never be masked by old data. */
+const NO_STALE: ReadonlySet<ErrorCode> = new Set([
+  'invalid_input',
+  'requires_api_key',
+  'provider_disabled',
+  'host_not_allowed',
+]);
 
 export type CacheState = 'hit' | 'miss' | 'stale';
 
@@ -74,6 +83,7 @@ export class TtlCache<T> {
       const entry = await pending;
       return this.result(entry, 'miss', this.now());
     } catch (err) {
+      if (err instanceof NusaError && NO_STALE.has(err.code)) throw err;
       const old = this.map.get(key);
       if (old && this.now() < old.staleUntil) {
         return this.result(old, 'stale', this.now());

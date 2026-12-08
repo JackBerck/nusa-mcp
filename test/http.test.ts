@@ -164,6 +164,31 @@ describe('HTTP transport defaults and hardening', () => {
   });
 });
 
+describe('auth failures do not drain the caller quota', () => {
+  it('keeps serving the right key after many bad attempts', async () => {
+    const r = await boot({ NUSA_HTTP_API_KEY: KEY, NUSA_HTTP_RATE_PER_MIN: '5' });
+    const h = { 'content-type': 'application/json', 'content-length': String(initBody.length) };
+    for (let i = 0; i < 20; i++)
+      await raw(r.port, {
+        method: 'POST',
+        path: '/mcp',
+        body: initBody,
+        headers: { ...h, authorization: 'Bearer wrong' },
+      });
+    const ok = await raw(r.port, {
+      method: 'POST',
+      path: '/mcp',
+      body: initBody,
+      headers: {
+        ...h,
+        accept: 'application/json, text/event-stream',
+        authorization: `Bearer ${KEY}`,
+      },
+    });
+    expect(ok.status).toBe(200);
+  });
+});
+
 describe('unsafe configurations are refused at startup', () => {
   const cfg = (env: Record<string, string>) =>
     loadConfig({ NUSA_LOG_LEVEL: 'silent', ...env }).http;

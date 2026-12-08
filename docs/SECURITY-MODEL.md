@@ -27,6 +27,7 @@ Scope: a read-only MCP server that makes GET requests to a fixed set of Indonesi
 ## Known gaps
 
 - No OAuth: HTTP mode offers a static bearer token only. Do not expose it to the internet without TLS in front (a reverse proxy); the server speaks plain HTTP.
+- Failed authentication has its own per-address limiter (at most 30 per minute), separate from the request limiter, so it cannot exhaust a legitimate caller's quota.
 - Rate limiting is per remote address as seen by the process; behind a proxy all clients share one address unless the proxy is configured accordingly.
 - Docker image was written but **not built** on the development machine (Docker daemon was not running).
 - `mcp-auditor` was not available (`D:\Code\mcp-auditor` is empty), so it was not run. MCP Inspector CLI `tools/list` over stdio was run successfully.

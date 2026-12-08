@@ -4,6 +4,17 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Fixed
+
+- HTTP: auth is checked before the rate limit. Failed auth uses its own bucket, so bad requests no longer drain the quota of authenticated callers.
+- HTTP: the per-address limiter evicts old entries instead of resetting every limit at once.
+- Cache: stale-if-error no longer masks `invalid_input`, `requires_api_key`, `provider_disabled` or `host_not_allowed`.
+- Circuit breaker: only one probe passes while half-open.
+
+### Added
+
+- `docs/BMKG-PERMISSION-REQUEST.md`: draft request to BMKG (not yet sent).
+
 ### Changed
 
 - Published `0.1.0-rc.1` to npm (tags `next` and `latest`). README install instructions now use `npx -y nusa-mcp@next`.
